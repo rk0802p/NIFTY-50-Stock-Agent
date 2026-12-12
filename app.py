@@ -321,6 +321,14 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
         st.plotly_chart(treemap, use_container_width=True)
 
 
+def _analyze_with_history(df: pd.DataFrame, symbol: str):
+    """Analyze a stock while passing split-adjusted 1Y return when history is available."""
+    hist = get_price_history(symbol)
+    ind = summarize_indicators(hist) if hist is not None and not hist.empty else None
+    adjusted_1y = ind.adjusted_1y_return if ind is not None else None
+    return analyze_stock(df, symbol, adjusted_1y_return=adjusted_1y)
+
+
 def _render_comparison_tab(df: pd.DataFrame) -> None:
     """Render side-by-side comparison for two selected NIFTY 50 stocks."""
     st.subheader("⚖️ Stock vs. Stock Comparison")
@@ -347,8 +355,12 @@ def _render_comparison_tab(df: pd.DataFrame) -> None:
             key="compare_b",
         )
 
-    ins_a = analyze_stock(df, sym_a)
-    ins_b = analyze_stock(df, sym_b)
+    ins_a = _analyze_with_history(df, sym_a)
+    ins_b = _analyze_with_history(df, sym_b)
+
+    for ins in (ins_a, ins_b):
+        if ins.data_quality_warning:
+            st.warning(f"⚠️ {ins.symbol}: {ins.data_quality_warning}")
 
     comp_rows = [
         ("Company", ins_a.company, ins_b.company),
@@ -369,7 +381,7 @@ def _render_comparison_tab(df: pd.DataFrame) -> None:
             _fmt_value(ins_b.monthly_change, "+.2f", suffix="%"),
         ),
         (
-            "1Y % (raw NSE)",
+            "1Y %",
             _fmt_value(ins_a.yearly_change, "+.2f", suffix="%"),
             _fmt_value(ins_b.yearly_change, "+.2f", suffix="%"),
         ),

@@ -239,25 +239,20 @@ def test_get_configured_llm_openai_and_ollama(monkeypatch) -> None:
 
 
 def test_toolbox_screen_filters_and_unknown_tool() -> None:
-    """StockToolbox.screen filters by industry/RSI and dispatch handles unknown tools."""
+    """StockToolbox.screen filters by industry and return bounds; dispatch handles unknown tools."""
     df = load_stock_data(SAMPLE_DATA_PATH)
-    hist = pd.DataFrame(
+    toolbox = StockToolbox(df, history_fetcher=lambda _sym: None)
+
+    screened = toolbox.screen(
         {
-            "Open": [100.0] * 20,
-            "High": [105.0] * 20,
-            "Low": [95.0] * 20,
-            "Close": [100.0 + i for i in range(20)],
-            "SMA50": [105.0] * 20,
-            "SMA200": [100.0] * 20,
-            "RSI14": [55.0] * 20,
-            "MACD": [1.0] * 20,
-            "MACD_SIGNAL": [0.5] * 20,
+            "industry": "Computers - Software & Consulting",
+            "min_pChange": -5.0,
+            "max_pChange": 10.0,
+            "limit": 5,
         }
     )
-    toolbox = StockToolbox(df, history_fetcher=lambda _sym: hist)
-
-    screened = toolbox.screen({"industry": "IT Services & Consulting", "min_pChange": -5.0, "max_pChange": 10.0, "limit": 5})
-    assert isinstance(screened, list)
+    assert len(screened) >= 1
+    assert all(row["industry"] == "Computers - Software & Consulting" for row in screened)
 
     unknown = toolbox.dispatch("nonexistent_tool", {})
     assert "error" in unknown
