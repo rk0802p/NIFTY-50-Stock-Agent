@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
@@ -13,7 +14,7 @@ def test_app_renders_offline_without_exceptions(monkeypatch) -> None:
         monkeypatch.delenv(var, raising=False)
 
     with patch("stock_agent.history.fetch_price_history", return_value=None):
-        at = AppTest.from_file("app.py", default_timeout=15)
+        at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py"), default_timeout=15)
         at.run()
 
     assert not at.exception
@@ -27,7 +28,7 @@ def test_app_shows_ask_tab_when_api_key_set(monkeypatch) -> None:
     """Ask tab appears when an LLM API key is configured."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-key")
     with patch("stock_agent.history.fetch_price_history", return_value=None):
-        at = AppTest.from_file("app.py", default_timeout=15)
+        at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py"), default_timeout=15)
         at.run()
 
     assert not at.exception
@@ -37,7 +38,7 @@ def test_app_shows_ask_tab_when_api_key_set(monkeypatch) -> None:
 def test_app_analyze_form_and_industry_filter() -> None:
     """Submitting the Analyze Stock form works across reruns."""
     with patch("stock_agent.history.fetch_price_history", return_value=None):
-        at = AppTest.from_file("app.py", default_timeout=15)
+        at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py"), default_timeout=15)
         at.run()
         at.button(key="FormSubmitter:analyze_form-Analyze Stock").click().run()
 
